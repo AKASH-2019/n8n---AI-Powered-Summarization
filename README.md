@@ -4,6 +4,9 @@ An automated AI-based article summarization system built using n8n workflow auto
 
 This system receives an article URL via webhook, extracts clean content, generates structured summaries and insights using AI, stores results in Google Sheets, and emails the output to the user.
 
+### Project description: https://www.loom.com/share/d9ce57b805574f278b1ce81227b5e1ed
+### Project output: https://www.loom.com/share/a69ad0f147d04977bf7941da2e26e73b
+
 ### 📌 Features
 
 ✅ Webhook-based API trigger
