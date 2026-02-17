@@ -1,0 +1,407 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-summarization",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -496,
+        -32
+      ],
+      "id": "8a79d718-18e3-41d0-b073-689e76b8d6c2",
+      "name": "conten-summarization",
+      "webhookId": "7f05814f-7289-4c51-bb19-b6f4ae498741"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4e89e346-43f6-418e-9acb-d80d37fba559",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        128,
+        -32
+      ],
+      "id": "831dd65e-8f27-480b-ba3b-66e2775c517c",
+      "name": "If",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        208
+      ],
+      "id": "85f97eec-da0b-4528-a019-44ce1f21a337",
+      "name": "Wait",
+      "webhookId": "ada288cf-28ee-49e0-ac63-e32c4022f48d"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Article URL: {{ $json.data.blog_article.article_title }}\n\nArticle Content: {{ $json.data.blog_article.article_content }}\n\nUser Email:\n\nGenerate:\n- A 3–5 sentence summary\n- 3–5 key insights\nReturn structured JSON.\n",
+        "options": {
+          "systemMessage": "You are a professional AI automation assistant.\n\nYour task:\n1. Summarize the provided article into 3–5 concise sentences.\n2. Extract 3–5 key insights from the article.\n\nRules:\n- Be clear and professional.\n- Avoid repetition.\n- Do not add opinions.\n- Return ONLY raw JSON.\n- Do NOT wrap in markdown.\n- Do NOT use ```json.\n- Do NOT add code fences.\n- Output must start with { and end with }.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        560,
+        -32
+      ],
+      "id": "5fe33b1a-e5eb-4d76-b6f6-c0edc9d61f21",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        432,
+        176
+      ],
+      "id": "65290e51-163d-45a4-a50d-3c967b8ad603",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "wYDa3nt4Xx5VYdkm",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v2/agent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"urls\": [\n    \"{{ $json.body.article_url }}\"\n  ],\n  \"prompt\": \"Extract the full article content and the author name from this blog page\",\n  \"schema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"blog_article\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"article_title\": {\n            \"type\": \"string\"\n          },\n          \"article_content\": {\n            \"type\": \"string\"\n          },\n          \"author_name\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\"article_title\", \"article_content\", \"author_name\"]\n      },\n      \"article_url\": {\n        \"type\": \"string\",\n        \"default\": \"{{ $json.body.article_url }}\"\n      },\n      \"email\": {\n        \"type\": \"string\",\n        \"default\": \"{{ $json.body.email }}\"\n      },\n      \"session_id\": {\n        \"type\": \"string\",\n        \"default\": \"{{ $json.body.session_id }}\"\n      }\n    },\n    \"required\": [\"blog_article\", \"article_url\", \"email\", \"session_id\"]\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -288,
+        -32
+      ],
+      "id": "c661d517-e060-4a23-8890-f06d5a2dd6cb",
+      "name": "Extract-Content",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Z7ipt8va5RFa63ME",
+          "name": "Firecrawl 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.firecrawl.dev/v2/agent/{{ $('Extract-Content').item.json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -80,
+        -32
+      ],
+      "id": "f9ce3603-aee9-4a16-8468-9c4e8a25b3e0",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Z7ipt8va5RFa63ME",
+          "name": "Firecrawl 4"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1YpMXjP73yyPKVinxJSuBoBF3oIRw2g7yAFqtPrReXq0/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YpMXjP73yyPKVinxJSuBoBF3oIRw2g7yAFqtPrReXq0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Summary": "={{ $json.summary }}",
+            "Insights": "={{ $json.key_insights }}",
+            "Article URL": "={{ $('HTTP Request').item.json.data.article_url }}",
+            "Session ID": "={{ $('conten-summarization').item.json.body.session_id }}",
+            "Email": "={{ $('conten-summarization').item.json.body.email }}"
+          },
+          "matchingColumns": [
+            "Session ID"
+          ],
+          "schema": [
+            {
+              "id": "Session ID",
+              "displayName": "Session ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Article URL",
+              "displayName": "Article URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Insights",
+              "displayName": "Insights",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        -32
+      ],
+      "id": "de775d9f-9730-42c8-8261-c8aaea27cc2e",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BaHOpS8DIeL7Vo4C",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cleaned = $input.first().json.output\n  .replace(/```json/g, '')\n  .replace(/```/g, '')\n  .trim();\n\nreturn [{ json: JSON.parse(cleaned) }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -32
+      ],
+      "id": "acda5f68-4dc9-4ca2-a11d-02192a2a8cec",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "={{ $('HTTP Request').item.json.data.blog_article.article_title }}",
+        "message": "=<p>Hello,</p>\n\n<p>Here is your requested article summary:</p>\n\n<h3>Summary</h3>\n<p>{{ $json.Summary }}</p>\n\n<h3>Key Insights</h3>\n<ol>\n  {{ $json.Insights.map(i => `<li>${i}</li>`).join('') }}\n</ol>\n\n<p>Best regards,<br>Team XYZ</p>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        256
+      ],
+      "id": "7d23ae4b-0021-4a94-91ba-bbe6ac0201d7",
+      "name": "Send a message",
+      "webhookId": "20b8de6a-ee66-4181-8943-1a4569a6d2ca",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sa0lkOKNY6YlDIrO",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "conten-summarization": {
+      "main": [
+        [
+          {
+            "node": "Extract-Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract-Content": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "056a8fea-57e2-42ce-937f-002fb61404cb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c4a3f1691e76b9caf0861947a06beabd293db2b0109c0689d32af665fb10251a"
+  },
+  "id": "byaUShY1sQ4WuKyUSnORA",
+  "tags": []
+}
